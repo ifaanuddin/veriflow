@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VeriFlow Tool</title>
+    <style>
+        body { font-family: Arial; text-align: center; padding: 50px; background-color: #f9f9f9; }
+        .box { border: 2px solid #333; padding: 20px; display: inline-block; border-radius: 10px; background-color: white; margin-bottom: 20px;}
+        table { width: 80%; margin: 20px auto; border-collapse: collapse; background-color: white; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #333; color: white; }
+        .dna-text { font-family: monospace; font-size: 12px; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>VeriFlow: Generate Fingerprint</h2>
+        <input type="file" id="mediaFile">
+        <button onclick="upload()">Verify & Save</button>
+        <p id="output"></p>
+    </div>
+
+    <br>
+    
+    <button onclick="loadHistory()" style="padding: 10px 20px; font-size: 16px;">View Public Ledger</button>
+    
+    <table id="historyTable" style="display: none;">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>File Name</th>
+                <th>VeriFlow DNA</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <script>
+        async function upload() {
+            const fileInput = document.getElementById('mediaFile');
+            const output = document.getElementById('output');
+            if (!fileInput.files[0]) return alert("Select a file");
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            output.innerText = "Processing DNA...";
+
+            const response = await fetch("http://127.0.0.1:8000/verify", {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+            output.innerHTML = `<strong>DNA Fingerprint:</strong><br>${data.veriflow_id}`;
+            
+            // Automatically reload the table if it's open
+            loadHistory(); 
+        }
+
+        async function loadHistory() {
+            const table = document.getElementById('historyTable');
+            const tbody = document.getElementById('tableBody');
+            
+            const response = await fetch("http://127.0.0.1:8000/history");
+            const data = await response.json();
+            
+            tbody.innerHTML = ""; // Clear old data
+            
+            // Loop through the database records and add rows to the table
+            data.history.forEach(record => {
+                const row = `<tr>
+                    <td>${record.timestamp}</td>
+                    <td>${record.filename}</td>
+                    <td class="dna-text">${record.dna}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+            
+            table.style.display = "table"; // Make the table visible
+        }
+    </script>
+</body>
+</html>
